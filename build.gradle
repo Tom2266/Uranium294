@@ -8,14 +8,17 @@ import net.minecraftforge.gradle.dev.UraniumDevPlugin
 buildscript {
     repositories {
         mavenLocal()
+        // Central 放最前：私服 repo.uraniummc.cc 已挂（DNS 无法解析），
+        // 缺的 org.eclipse.jdt:org.eclipse.jdt.core 等包 Central 上都有
         mavenCentral()
         maven {
-            name 'uraniummc'
-            url 'http://repo.uraniummc.cc/content/groups/public/'
-        }
-        maven {
             name 'forge'
-            url 'http://files.minecraftforge.net/maven'
+            url 'https://files.minecraftforge.net/maven'
+        }
+        // 私服保留但放最后，存在时能用、挂了不阻塞（Central 已能覆盖所需依赖）
+        maven {
+            name 'uraniummc'
+            url 'https://repo.uraniummc.cc/repository/maven-public/'
         }
     }
     dependencies {
@@ -34,14 +37,11 @@ apply plugin: 'signing'
 
 repositories {
     mavenLocal()
+    // Central 提前，避免私服挂掉导致解析失败
     mavenCentral()
     maven {
-        name 'uraniummc'
-        url 'https://repo.uraniummc.cc/repository/maven-public/'
-    }
-    maven {
         name 'forge'
-        url 'http://files.minecraftforge.net/maven'
+        url 'https://files.minecraftforge.net/maven'
     }
     maven {
         name 'minecraft'
@@ -50,6 +50,11 @@ repositories {
     maven {
         name 'aikar'
         url 'https://repo.aikar.co/content/groups/aikar/'
+    }
+    // 私服放最后，存在即用、挂了不阻塞
+    maven {
+        name 'uraniummc'
+        url 'https://repo.uraniummc.cc/repository/maven-public/'
     }
 }
 
@@ -307,7 +312,7 @@ publishing {
             url 'https://repo.prok.pw/'
             credentials {
                 username project.hasProperty('prokRepoUsername') ? prokRepoUsername : null
-                password project.hasProperty('prokRepoPassword') ? prokRepoPassword : null
+                password project.hasProperty('prokPassword') ? prokRepoPassword : null
             }
         }
     }
@@ -338,45 +343,6 @@ tasks.generateProjectCauldron {
         main.addSource(new DelayedFile((Project)main.project,"UraniumPlus/src/main/java"))
         main.addResource(new DelayedFile((Project)main.project,"UraniumPlus/src/main/resources"))
     }
-    /*
-    doLast {
-        def file = new File('eclipse/cauldron/build.gradle')
-        file.append('''
-    repositories {
-        mavenLocal()
-        mavenCentral()
-        maven {
-            name 'uraniummc\'
-            url 'https://repo.uraniummc.cc/repository/maven-public/\'
-        }
-        maven {
-            name 'forge'
-            url 'http://files.minecraftforge.net/maven'
-        }
-        maven {
-            name 'minecraft'
-            url 'https://libraries.minecraft.net/'
-        }
-        maven {
-            name 'aikar\'
-            url 'https://repo.aikar.co/content/groups/aikar/\'
-        }
-    }
-
-    [compileJava, compileTestJava]*.options*.encoding = 'UTF-8'
-
-    dependencies {
-    ''')
-        configurations.libraries.resolvedConfiguration.resolvedArtifacts.collect { it.moduleVersion.id }.each { module ->
-            if (['net.minecraft:server:', 'org.ow2.asm:asm-all'].findAll { (module as String).startsWith it }.size() > 0) {
-                return
-            }
-            file.append("    compile '${module}'\n")
-        }
-        file.append("    compile 'org.projectlombok:lombok:1.16.18'\n")
-        file.append('}')
-    }
-    */
 }
 
 tasks.packageUniversal {
