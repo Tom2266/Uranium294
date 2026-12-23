@@ -1,0 +1,38 @@
+name: Build Uranium
+
+on:
+  push:
+    branches: [ dev ]
+  workflow_dispatch:   # 允许在 Actions 页面手动点“Run workflow”
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (with submodules)
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive   # Uranium 有 bukkit/forge 子模块，必须拉
+
+      - name: Set up JDK 8
+        uses: actions/setup-java@v4
+        with:
+          java-version: '8'
+          distribution: 'temurin'
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Setup Cauldron workspace
+        run: ./gradlew setupCauldron --no-daemon --stacktrace
+
+      - name: Build jar
+        run: ./gradlew jar --no-daemon --stacktrace
+
+      - name: Upload jar artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: uranium-jar
+          path: |
+            build/libs/*.jar
+          if-no-files-found: warn
